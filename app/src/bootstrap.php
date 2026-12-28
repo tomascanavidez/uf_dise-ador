@@ -44,3 +44,4 @@ require_once __DIR__ . '/catalogo.php';
 require_once __DIR__ . '/limites.php';
 require_once __DIR__ . '/planos.php';
 require_once __DIR__ . '/presupuestos.php';
+require_once __DIR__ . '/diagnostico.php';

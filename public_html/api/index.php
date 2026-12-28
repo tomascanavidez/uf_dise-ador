@@ -5,6 +5,7 @@
  *   GET  api/sesion     token CSRF y configuración pública
  *   GET  api/catalogo   máquinas activas (?q=, ?categoria=), leídas en vivo del sistema principal
  *   GET  api/media/{n}  foto o modelo de una máquina (se baja del sistema principal la primera vez)
+ *   GET  api/diagnostico?token=  estado de la instalación (token = sync_token), texto plano
  *   POST api/sync       volver a leer el catálogo ya (cabecera X-Sync-Token, la usa el sistema principal)
  *   POST api/planos             crear plano → {token, version}
  *   GET  api/planos/{token}     leer plano
@@ -48,6 +49,19 @@ try {
             // El nombre cambia con cada archivo nuevo: se puede guardar para siempre.
             header('Cache-Control: public, max-age=31536000, immutable');
             readfile($f);
+            exit;
+
+        case $ruta === 'diagnostico' && $metodo === 'GET':
+            // Para revisar la instalación sin SSH. Exige el token de sincronización.
+            header('Cache-Control: no-store');
+            header('X-Robots-Tag: noindex');
+            $tok = (string)config('sync_token');
+            if (strlen($tok) < 32 || !hash_equals($tok, (string)($_GET['token'] ?? ''))) {
+                usleep(500000);
+                throw new ErrorCliente('No autorizado.', 401);
+            }
+            header('Content-Type: text/plain; charset=utf-8');
+            echo diagnostico_texto();
             exit;
 
         case $ruta === 'sync' && $metodo === 'POST':
