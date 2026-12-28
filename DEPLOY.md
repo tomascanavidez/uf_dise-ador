@@ -48,23 +48,32 @@ Si la carpeta web del ERP es la raíz del proyecto y no `public/`, avisá antes 
 
 ### 0.3 Los dos repositorios en GitHub
 
-Los dos tienen que ser **privados**.
+- Diseñador: https://github.com/tomascanavidez/uf_dise-ador
+- ERP: https://github.com/tomascanavidez/uf_gestionv2
+
+Los dos son **públicos**: cualquiera puede leer su contenido. Por eso las credenciales van **solo** en los Secrets de GitHub y en los archivos de configuración del servidor, y nunca en el código. Los dos workflows fallan si alguien commitea una por error.
 
 **Repositorio del ERP**
 
-1. **Armalo con lo que hay hoy en el servidor**, no con el fork. Bajá por FTPS la carpeta completa del ERP: así el repositorio es una copia exacta de producción, y la primera publicación no pisa nada con una versión distinta.
-2. **Antes del primer commit, sacá o ignorá estas cosas:**
-   - `.env` e `integracion.config.php`;
-   - `storage/` (comprobantes, vouchers, fotos);
-   - los volcados de la base, como `a0011086_erp_mvp_fulldb.sql`, que tiene **datos de clientes**.
-3. **Contraseña en el código:** `app/db.php` tiene escrita la contraseña de la base como valor por defecto. Reemplazala por un valor vacío (la real ya viene de `.env`) y **cambiá esa contraseña en Ferozo**, porque estuvo en el fork.
-4. **Agregá los cambios del diseñador.** En una rama nueva del repo del ERP, ejecutá desde este repo:
+1. **Bajá por FTPS la carpeta completa del ERP** desde el servidor a tu PC: el repositorio tiene que ser una copia exacta de producción, así la primera publicación no pisa nada con una versión distinta. No uses el fork.
+2. **Armá el repositorio** desde este proyecto:
 
    ```bash
-   bash tools/aplicar_en_erp.sh /ruta/al/repo-del-erp
+   bash tools/armar_repo_erp.sh /carpeta/bajada/del/servidor /carpeta/del/repo-nuevo
    ```
 
-   El script prueba primero que las dos ediciones encajen y, si alguna no encaja, no cambia nada. Después copia los archivos nuevos y el workflow de deploy, y suma `integracion.config.php` y `storage/disenador/` al `.gitignore`. No hace commit: revisá con `git diff`, commiteá y uní la rama a `main`.
+   - **Qué deja afuera:** `.env`, `integracion.config.php`, los archivos de `storage/` (comprobantes, fotos), los volcados de la base (como `a0011086_erp_mvp_fulldb.sql`, que tiene **datos de clientes**), los `error_log` y los backups.
+   - **Si encuentra una contraseña escrita en el código, frena sin commitear.** En el fork pasa con `app/db.php`, que tiene la contraseña de la base como valor por defecto. Hay que sacarla (la real viene de `.env`) y **cambiar esa contraseña en Ferozo**, porque estuvo en el fork.
+   - **Cómo queda el repositorio:** `main` es la copia de producción y la rama `disenador` suma los cambios del diseñador (aplicados con `tools/aplicar_en_erp.sh`). No hace push.
+3. **Subilo y revisá:**
+
+   ```bash
+   cd /carpeta/del/repo-nuevo
+   git remote add origin git@github.com:tomascanavidez/uf_gestionv2.git
+   git push -u origin main disenador
+   ```
+
+   En GitHub, abrí un *pull request* de `disenador` a `main`, revisalo y unilo.
 
 **Repositorio del diseñador**
 
