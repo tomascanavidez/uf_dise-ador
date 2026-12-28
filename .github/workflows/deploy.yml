@@ -67,6 +67,12 @@ jobs:
             php -l dist/disenador/public_html/_app.php
           fi
 
+      - name: Controlar que no viajen credenciales
+        run: |
+          if git ls-files | grep -E '(^|/)config\.php$|(^|/)\.env$|integracion\.config\.php$|_fulldb\.sql$'; then
+            echo "Hay credenciales o datos versionados: sacalos del repositorio (es público)"; exit 1
+          fi
+
       - name: Verificar el paquete
         run: |
           test -f dist/disenador/app/vendor/autoload.php
