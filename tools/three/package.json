@@ -1,0 +1,12 @@
+{
+  "name": "build-three",
+  "private": true,
+  "description": "Solo desarrollo: arma public_html/lib/three/addons/GLTFLoader.js desde three r188. No se sube al hosting.",
+  "scripts": {
+    "gltf": "esbuild entrada-gltf.js --bundle --format=esm --minify --external:three --legal-comments=none --outfile=../../public_html/lib/three/addons/GLTFLoader.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "three": "0.188.0"
+  }
+}

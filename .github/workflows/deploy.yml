@@ -1,0 +1,117 @@
+# =============================================================================
+# Deploy del diseñador a DonWeb Ferozo por FTPS. SOLO MANUAL:
+#   GitHub → Actions → "Deploy diseñador" → Run workflow.
+#
+# Sube únicamente los archivos que cambiaron. Nunca toca en el servidor:
+#   app/config.php, app/storage/ (planos, PDFs, logs, caché).
+# Las bases de datos no se tocan: los .sql se ejecutan a mano en phpMyAdmin (DEPLOY.md).
+#
+# Secrets del environment "produccion" (Settings → Environments → produccion):
+#   FTP_SERVIDOR      ftp del hosting (ej. ftp.universalfitness.com.ar)
+#   FTP_USUARIO       usuario FTP
+#   FTP_CLAVE         clave FTP
+#   FTP_DIR_WEB       carpeta web del subdominio, vista desde el FTP, con / final (ej. /public_html/disenador/)
+#   FTP_DIR_APP       carpeta de app/ fuera de la web, vista desde el FTP, con / final (ej. /disenador_app/)
+#   RUTA_APP          (opcional) ruta ABSOLUTA de app/ en el servidor (ej. /home/USUARIO/disenador_app).
+#                     Si falta, _app.php busca app/ al lado de la carpeta web.
+# =============================================================================
+name: Deploy diseñador
+
+on:
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: 'probar = se conecta y muestra qué subiría, sin cambiar nada'
+        type: choice
+        options: [probar, publicar]
+        default: probar
+
+concurrency:
+  group: deploy-disenador
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: produccion        # configurar "Required reviewers" para pedir aprobación
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      # Misma versión de PHP que el hosting: si algo no es compatible, falla acá y no en producción.
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '7.4'
+          extensions: mbstring, dom, gd, curl, pdo_mysql
+          tools: composer:v2
+          coverage: none
+
+      - name: Librerías (Dompdf)
+        run: composer install --working-dir=app --no-dev --optimize-autoloader --no-interaction --no-progress
+
+      - name: Armar paquete
+        env:
+          PHP: php
+        run: bash tools/armar_paquete.sh
+
+      - name: Ubicación de app/ en el servidor
+        env:
+          RUTA_APP: ${{ secrets.RUTA_APP }}
+        run: |
+          if [ -n "$RUTA_APP" ]; then
+            case "$RUTA_APP" in *\'*) echo "RUTA_APP inválida"; exit 1;; esac
+            printf "<?php\n// Generado en el deploy (secret RUTA_APP).\nreturn '%s';\n" "$RUTA_APP" > dist/disenador/public_html/_app.php
+            php -l dist/disenador/public_html/_app.php
+          fi
+
+      - name: Verificar el paquete
+        run: |
+          test -f dist/disenador/app/vendor/autoload.php
+          test -f dist/disenador/public_html/index.php
+          if find dist \( -name config.php -o -name '*.log' -o -name '*.pdf' \) | grep .; then
+            echo "El paquete tiene archivos que no se deben subir"; exit 1
+          fi
+          echo "Versión: $(git rev-parse --short HEAD)" > dist/disenador/public_html/version.txt
+
+      - name: Subir app/ (fuera de la web)
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVIDOR }}
+          username: ${{ secrets.FTP_USUARIO }}
+          password: ${{ secrets.FTP_CLAVE }}
+          protocol: ftps
+          local-dir: ./dist/disenador/app/
+          server-dir: ${{ secrets.FTP_DIR_APP }}
+          dry-run: ${{ inputs.modo != 'publicar' }}
+          exclude: |
+            **/.git*
+            **/.git*/**
+            config.php
+            storage/**
+
+      - name: Subir sitio público
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVIDOR }}
+          username: ${{ secrets.FTP_USUARIO }}
+          password: ${{ secrets.FTP_CLAVE }}
+          protocol: ftps
+          local-dir: ./dist/disenador/public_html/
+          server-dir: ${{ secrets.FTP_DIR_WEB }}
+          dry-run: ${{ inputs.modo != 'publicar' }}
+          exclude: |
+            **/.git*
+            **/.git*/**
+
+      - name: Resumen
+        run: |
+          if [ "${{ inputs.modo }}" = "publicar" ]; then
+            echo "### Publicado $(git rev-parse --short HEAD)" >> "$GITHUB_STEP_SUMMARY"
+            echo "Revisar la verificación final de DEPLOY.md (sección 6)." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### Prueba: no se cambió nada en el servidor" >> "$GITHUB_STEP_SUMMARY"
+            echo "En los pasos de subida está la lista de lo que se subiría. Para publicar, correr de nuevo con modo = publicar." >> "$GITHUB_STEP_SUMMARY"
+          fi

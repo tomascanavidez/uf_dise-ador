@@ -1,0 +1,38 @@
+# =============================================================================
+# Repositorio del DISEÑADOR. Nunca deben entrar acá:
+#   - credenciales (config.php, integracion.config.php, .env)
+#   - el sistema principal ni su base: referencia/ tiene el dump con datos de clientes
+#   - datos generados (planos, PDFs, logs, caché)
+# =============================================================================
+
+# Configuración con credenciales
+app/config.php
+integracion.config.php
+.env
+.env.*
+
+# Sistema principal: va en su propio repositorio
+referencia/
+erp_local/
+*.sql.gz
+*_fulldb.sql
+
+# Datos generados en local (los crea la app sola)
+app/storage/*
+
+# Se instala en el deploy (GitHub Actions corre composer)
+app/vendor/
+
+# Paquete armado por tools/armar_paquete.sh
+dist/
+
+# Herramientas de desarrollo
+node_modules/
+tools/three/node_modules/
+
+# Editor / sistema
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp

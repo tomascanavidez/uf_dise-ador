@@ -1,0 +1,90 @@
+# =============================================================================
+# Deploy del SISTEMA PRINCIPAL (ERP) a DonWeb Ferozo por FTPS. SOLO MANUAL:
+#   GitHub → Actions → "Deploy ERP" → Run workflow.
+#
+# El ERP está en uso: correr SIEMPRE primero con modo = probar y revisar la lista.
+# Sube solo los archivos que cambiaron y no borra nada que no haya subido él.
+# Nunca sube: .env, integracion.config.php, storage/ (comprobantes, fotos), los .sql
+# (las bases se tocan a mano en phpMyAdmin), ni la carpeta .github.
+#
+# IMPORTANTE la primera vez: el repositorio tiene que ser una copia EXACTA de lo que
+# hay hoy en el servidor. Si no, la primera publicación pisaría archivos de producción
+# con versiones distintas. El modo "probar" muestra qué archivos subiría.
+#
+# Secrets del environment "produccion":
+#   FTP_SERVIDOR, FTP_USUARIO, FTP_CLAVE
+#   FTP_DIR_ERP   carpeta del ERP vista desde el FTP, con / final (donde están app/, public/, .env)
+# =============================================================================
+name: Deploy ERP
+
+on:
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: 'probar = se conecta y muestra qué subiría, sin cambiar nada'
+        type: choice
+        options: [probar, publicar]
+        default: probar
+
+concurrency:
+  group: deploy-erp
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: produccion
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '7.4'
+          coverage: none
+
+      - name: Revisar sintaxis PHP (versión del hosting)
+        run: |
+          find . -name '*.php' -not -path './vendor/*' -not -path './.git/*' -print0 | xargs -0 -n1 -P4 php -l > /tmp/lint.txt 2>&1 || { grep -v '^No syntax errors' /tmp/lint.txt; exit 1; }
+
+      - name: Controlar que no viajen credenciales
+        run: |
+          if git ls-files | grep -E '(^|/)\.env$|integracion\.config\.php$'; then
+            echo "Hay credenciales versionadas: sacalas del repositorio antes de publicar"; exit 1
+          fi
+          if git ls-files | grep -E '_fulldb\.sql$|\.sql\.gz$'; then
+            echo "Hay un volcado de la base (datos de clientes) en el repositorio: sacalo"; exit 1
+          fi
+
+      - name: Subir
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVIDOR }}
+          username: ${{ secrets.FTP_USUARIO }}
+          password: ${{ secrets.FTP_CLAVE }}
+          protocol: ftps
+          local-dir: ./
+          server-dir: ${{ secrets.FTP_DIR_ERP }}
+          dry-run: ${{ inputs.modo != 'publicar' }}
+          exclude: |
+            **/.git*
+            **/.git*/**
+            .github/**
+            .env
+            .env.*
+            integracion.config.php
+            storage/**
+            **/*.sql
+            **/*.sql.gz
+            **/node_modules/**
+
+      - name: Resumen
+        run: |
+          if [ "${{ inputs.modo }}" = "publicar" ]; then
+            echo "### ERP publicado $(git rev-parse --short HEAD)" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### Prueba: no se cambió nada en el servidor. Revisá en 'Subir' la lista de archivos." >> "$GITHUB_STEP_SUMMARY"
+          fi

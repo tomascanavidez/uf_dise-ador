@@ -1,0 +1,15 @@
+{
+    "name": "ufg/disenador",
+    "description": "Diseñador de gimnasios. Las dependencias se instalan en la PC y se suben ya instaladas (app/vendor): el hosting no tiene composer.",
+    "type": "project",
+    "license": "proprietary",
+    "require": {
+        "php": ">=7.4",
+        "dompdf/dompdf": "^3.1"
+    },
+    "config": {
+        "platform": { "php": "7.4.33" },
+        "optimize-autoloader": true,
+        "sort-packages": true
+    }
+}

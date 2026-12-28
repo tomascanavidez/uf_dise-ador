@@ -1,0 +1,2 @@
+three.js r188 (MIT). three.module.min.js = build/three.module.js + three.core.js empaquetados y minificados con esbuild. addons/OrbitControls.js minificado; importa 'three' (ver importmap en index.php).
+addons/GLTFLoader.js: examples/jsm/loaders/GLTFLoader.js (+ BufferGeometryUtils) y environments/RoomEnvironment.js de r188, armado con tools/three (npm install && npm run gltf). Sin Draco, Meshopt ni KTX2: el sistema principal rechaza modelos que los exijan.

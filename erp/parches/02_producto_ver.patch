@@ -1,0 +1,11 @@
+--- a/public/producto_ver.php	2026-12-25 19:33:17.225732898 -0300
++++ b/public/producto_ver.php	2026-12-25 19:33:17.252776203 -0300
+@@ -557,5 +557,7 @@
+   </div>
+   <?php endif; ?>
+ 
++  <?php if ($id > 0 && $row['tipo'] === 'PT') { require_once __DIR__ . '/../app/disenador.php'; disenador_ficha_render($id); } ?>
++
+ </div>
+ <?php include __DIR__ . '/../views/partials/footer.php'; ?>
+\ No hay ningún carácter de nueva línea al final del archivo

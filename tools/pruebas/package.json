@@ -1,0 +1,20 @@
+{
+  "name": "pruebas-disenador",
+  "private": true,
+  "type": "module",
+  "description": "Pruebas en navegador (Chrome) del diseñador. Solo para desarrollo local: no se sube al hosting.",
+  "scripts": {
+    "paredes": "node paredes.mjs",
+    "pisos": "node pisos_elementos.mjs",
+    "reiniciar": "node reiniciar.mjs",
+    "3d": "node vista3d.mjs",
+    "pedidos": "node pedidos_api.mjs",
+    "vivo": "node catalogo_vivo.mjs",
+    "modelos": "node modelos3d.mjs",
+    "presupuesto": "node presupuesto.mjs",
+    "todo": "node paredes.mjs && node pisos_elementos.mjs && node reiniciar.mjs && node vista3d.mjs && node pedidos_api.mjs && node catalogo_vivo.mjs && node modelos3d.mjs && node presupuesto.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1"
+  }
+}

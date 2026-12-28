@@ -1,0 +1,57 @@
+Options -Indexes
+AddDefaultCharset utf-8
+
+# _app.php solo dice dónde está app/, y los archivos que empiezan con punto
+# (estado del deploy, etc.) no se abren desde la web. .htaccess ya lo protege Apache.
+<FilesMatch "^(_app\.php|\..+)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# --- HTTPS (salvo en local) ---------------------------------------------------
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1|192\.168\.|10\.) [NC]
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP:X-Forwarded-Proto} !https
+    RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+</IfModule>
+
+# --- Cabeceras de seguridad ---------------------------------------------------
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "same-origin"
+</IfModule>
+
+# --- Tipos ---------------------------------------------------------------------
+AddType text/javascript .js .mjs
+AddType model/gltf-binary .glb
+AddType application/wasm .wasm
+AddType font/woff2 .woff2
+
+# --- Compresión y caché (conexión móvil) --------------------------------------
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/css text/javascript application/javascript application/json image/svg+xml model/gltf-binary
+</IfModule>
+<IfModule mod_expires.c>
+    ExpiresActive On
+    # Las fotos y modelos llevan un hash en el nombre: nunca cambian.
+    ExpiresByType image/jpeg "access plus 1 year"
+    ExpiresByType model/gltf-binary "access plus 1 year"
+    ExpiresByType font/woff2 "access plus 1 year"
+</IfModule>
+
+# Código de la app (assets/): el navegador revalida en cada carga. Si no cambió,
+# el servidor responde 304 sin reenviarlo. Así un módulo importado nunca queda
+# viejo después de publicar una versión nueva.
+<FilesMatch "\.(js|mjs|css)$">
+    <IfModule mod_headers.c>
+        Header set Cache-Control "no-cache"
+    </IfModule>
+</FilesMatch>

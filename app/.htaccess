@@ -1,0 +1,9 @@
+# app/ nunca se sirve por web. En el hosting queda fuera de public_html;
+# esto protege la copia local, donde está dentro de htdocs.
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+</IfModule>

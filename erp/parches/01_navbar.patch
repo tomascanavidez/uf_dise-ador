@@ -1,0 +1,19 @@
+--- a/views/partials/navbar.php
++++ b/views/partials/navbar.php
+@@ -81,6 +81,16 @@
+   ],
+     ['label' => 'Remitos', 'href' => url('remitos.php'), 'roles' => ['*']],
+   ['label' => 'Diseñador', 'href' => url('diseñador.php'), 'roles' => ['ADMIN','PRODUCCION','DEPOSITO','RRHH','LECTURA','CAJA','VENTAS']],
++  // Diseñador web de gimnasios (app externa conectada por /integracion)
++  [
++    'label' => 'Diseñador web',
++    'id'    => 'navDisenadorWeb',
++    'roles' => ['ADMIN','PRODUCCION','DEPOSITO','VENTAS'],
++    'items' => [
++      ['label' => 'Pedidos web', 'href' => url('disenador_pedidos.php'), 'roles' => ['ADMIN','VENTAS']],
++      ['label' => 'Medidas de máquinas', 'href' => url('disenador_maquinas.php'), 'roles' => ['ADMIN','PRODUCCION','DEPOSITO','VENTAS']],
++    ]
++  ],
+ ];
+ 
+ // Note: Se ha cambiado el nombre del item de menú de 'Productos' a 'Materias Primas' y se agregó 'Productos Terminados'.
