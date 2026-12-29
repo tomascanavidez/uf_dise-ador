@@ -6,7 +6,8 @@
  *   GET  api/catalogo   máquinas activas (?q=, ?categoria=), leídas en vivo del sistema principal
  *   GET  api/media/{n}  foto o modelo de una máquina (se baja del sistema principal la primera vez)
  *   GET  api/diagnostico?token=  estado de la instalación (token = sync_token), texto plano
- *   POST api/sync       volver a leer el catálogo ya (cabecera X-Sync-Token, la usa el sistema principal)
+ *   GET  api/reenviar?token=     reintentar pedidos que no llegaron al ERP (para el cron; token = sync_token)
+ *   POST api/sync     volver a leer el catálogo ya (cabecera X-Sync-Token, la usa el sistema principal)
  *   POST api/planos             crear plano → {token, version}
  *   GET  api/planos/{token}     leer plano
  *   PUT  api/planos/{token}     guardar plano (exige la versión actual; 409 si cambió)
@@ -62,6 +63,20 @@ try {
             }
             header('Content-Type: text/plain; charset=utf-8');
             echo diagnostico_texto();
+            exit;
+
+        case $ruta === 'reenviar' && $metodo === 'GET':
+            // Para el cron del hosting si solo admite direcciones web (igual que scripts/reenviar_pedidos.php).
+            header('Cache-Control: no-store');
+            header('X-Robots-Tag: noindex');
+            $tok = (string)config('sync_token');
+            if (strlen($tok) < 32 || !hash_equals($tok, (string)($_GET['token'] ?? ''))) {
+                usleep(500000);
+                throw new ErrorCliente('No autorizado.', 401);
+            }
+            $r = pedidos_reenviar_pendientes();
+            header('Content-Type: text/plain; charset=utf-8');
+            printf("Enviados: %d · fallidos: %d\n", $r['enviados'], $r['fallidos']);
             exit;
 
         case $ruta === 'sync' && $metodo === 'POST':
