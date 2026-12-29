@@ -20,9 +20,6 @@ erp_local/
 # Datos generados en local (los crea la app sola)
 app/storage/*
 
-# Se instala en el deploy (GitHub Actions corre composer)
-app/vendor/
-
 # Paquete armado por tools/armar_paquete.sh
 dist/
 
